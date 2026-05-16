@@ -448,6 +448,10 @@ export interface Category {
 export interface User {
   id: number;
   name?: string | null;
+  /**
+   * Kode referral unik untuk user ini (contoh: DHAFIN2024)
+   */
+  referralCode?: string | null;
   updatedAt: string;
   createdAt: string;
   email: string;
@@ -825,6 +829,7 @@ export interface Booking {
   checkOut: string;
   numGuests: number;
   bookingStatus?: ('pending' | 'confirmed' | 'cancelled' | 'expired' | 'completed') | null;
+  paymentType?: ('full' | 'dp') | null;
   paymentStatus?: ('unpaid' | 'transfer_sent' | 'confirmed') | null;
   totalPrice?: number | null;
   couponCode?: string | null;
@@ -838,6 +843,26 @@ export interface Booking {
    * Jumlah transfer = finalPrice + transferCode
    */
   transferAmount?: number | null;
+  /**
+   * Jumlah DP yang harus dibayar
+   */
+  dpAmount?: number | null;
+  /**
+   * Sisa pembayaran setelah DP
+   */
+  remainingAmount?: number | null;
+  /**
+   * Status pelunasan sisa DP
+   */
+  remainingPaymentStatus?: ('unpaid' | 'confirmed') | null;
+  /**
+   * Kode referral yang digunakan
+   */
+  referralCode?: string | null;
+  /**
+   * Pengguna yang mereferensikan
+   */
+  referredBy?: (number | null) | User;
   /**
    * Permintaan khusus dari tamu
    */
@@ -1466,6 +1491,7 @@ export interface CategoriesSelect<T extends boolean = true> {
  */
 export interface UsersSelect<T extends boolean = true> {
   name?: T;
+  referralCode?: T;
   updatedAt?: T;
   createdAt?: T;
   email?: T;
@@ -1497,6 +1523,7 @@ export interface BookingsSelect<T extends boolean = true> {
   checkOut?: T;
   numGuests?: T;
   bookingStatus?: T;
+  paymentType?: T;
   paymentStatus?: T;
   totalPrice?: T;
   couponCode?: T;
@@ -1504,6 +1531,11 @@ export interface BookingsSelect<T extends boolean = true> {
   finalPrice?: T;
   transferCode?: T;
   transferAmount?: T;
+  dpAmount?: T;
+  remainingAmount?: T;
+  remainingPaymentStatus?: T;
+  referralCode?: T;
+  referredBy?: T;
   notes?: T;
   internalNotes?: T;
   website?: T;
@@ -2043,6 +2075,14 @@ export interface SiteSetting {
    */
   minAdvanceDays?: number | null;
   /**
+   * Aktifkan opsi DP (uang muka) untuk tamu
+   */
+  isDPEnabled?: boolean | null;
+  /**
+   * Persentase DP dari total harga (%)
+   */
+  dpPercentage?: number | null;
+  /**
    * e.g. BCA, BRI, Mandiri
    */
   bankName?: string | null;
@@ -2179,6 +2219,8 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   maxBookingNights?: T;
   bookingExpiryHours?: T;
   minAdvanceDays?: T;
+  isDPEnabled?: T;
+  dpPercentage?: T;
   bankName?: T;
   bankAccountNumber?: T;
   bankAccountName?: T;

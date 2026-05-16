@@ -19,6 +19,8 @@ type Props = {
   initialCheckIn?: string
   initialCheckOut?: string
   bookingExpiryHours?: number
+  isDPEnabled?: boolean
+  dpPercentage?: number
 }
 
 type CouponDiscount = {
@@ -37,6 +39,8 @@ export function BookingForm({
   minAdvanceDays,
   unavailableDates,
   bookingExpiryHours = 24,
+  isDPEnabled = false,
+  dpPercentage = 50,
 }: Props) {
   const router = useRouter()
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -51,6 +55,7 @@ export function BookingForm({
   )
   const [couponDiscount, setCouponDiscount] = useState<CouponDiscount | null>(null)
   const [showReview, setShowReview] = useState(false)
+  const [showReferralInput, setShowReferralInput] = useState(false)
   const [agreedToTerms, setAgreedToTerms] = useState(false)
   const [activePopover, setActivePopover] = useState<'checkIn' | 'checkOut'>(
     initialCheckIn && !initialCheckOut ? 'checkOut' : 'checkIn',
@@ -70,6 +75,8 @@ export function BookingForm({
       checkOut: initialCheckOut || '',
       numGuests: 1,
       couponCode: '',
+      referralCode: '',
+      paymentType: 'full' as const,
       notes: '',
     },
   })
@@ -77,6 +84,7 @@ export function BookingForm({
   const checkIn = watch('checkIn')
   const checkOut = watch('checkOut')
   const numGuests = watch('numGuests')
+  const paymentType = watch('paymentType')
 
   const nights =
     checkIn && checkOut
@@ -122,6 +130,8 @@ export function BookingForm({
           checkIn: checkInISO,
           checkOut: checkOutISO,
           couponCode: couponDiscount?.code || undefined,
+          referralCode: formData.referralCode || undefined,
+          paymentType: formData.paymentType || 'full',
         }),
       })
 
@@ -261,10 +271,28 @@ export function BookingForm({
                   <span>-Rp{discountAmount.toLocaleString('id-ID')}</span>
                 </div>
               )}
-              <div className="flex justify-between text-lg font-bold text-[#122023]">
-                <span>Total</span>
-                <span>Rp{finalPrice.toLocaleString('id-ID')}</span>
-              </div>
+              {isDPEnabled && paymentType === 'dp' ? (
+                <>
+                  <div className="flex justify-between text-lg font-bold text-[#122023]">
+                    <span>DP {dpPercentage}%</span>
+                    <span>Rp{Math.round(finalPrice * (dpPercentage / 100)).toLocaleString('id-ID')}</span>
+                  </div>
+                  <p className="text-xs text-[#6B6B6B]">
+                    Sisa Rp{Math.round(finalPrice * ((100 - dpPercentage) / 100)).toLocaleString('id-ID')} dibayar saat check-in
+                  </p>
+                </>
+              ) : (
+                <div className="flex justify-between text-lg font-bold text-[#122023]">
+                  <span>Total</span>
+                  <span>Rp{finalPrice.toLocaleString('id-ID')}</span>
+                </div>
+              )}
+              {watchedData.referralCode && (
+                <div className="flex justify-between text-[#6B6B6B] text-sm">
+                  <span>Kode Referral</span>
+                  <span className="font-medium text-[#122023]">{watchedData.referralCode}</span>
+                </div>
+              )}
             </div>
           </div>
         </section>
@@ -275,26 +303,27 @@ export function BookingForm({
           </div>
         )}
 
-        <div className="flex items-center gap-3 px-2 mb-2">
+        <label htmlFor="terms" className="relative flex items-center gap-3 px-4 py-3 mb-2 rounded-2xl cursor-pointer hit-area-4 hover:bg-black/[0.02] transition-colors">
           <input
             type="checkbox"
             id="terms"
             checked={agreedToTerms}
             onChange={(e) => setAgreedToTerms(e.target.checked)}
-            className="w-5 h-5 rounded border-gray-300 text-[#E8C4A0] focus:ring-[#E8C4A0] accent-[#E8C4A0] cursor-pointer"
+            className="w-5 h-5 shrink-0 rounded border-gray-300 text-[#E8C4A0] focus:ring-[#E8C4A0] accent-[#E8C4A0] cursor-pointer"
           />
-          <label htmlFor="terms" className="text-sm text-[#122023] cursor-pointer">
+          <span className="text-sm text-[#122023]">
             Saya setuju dengan{' '}
             <a
               href="/syarat-dan-ketentuan"
               target="_blank"
               rel="noopener noreferrer"
               className="text-[#E8C4A0] hover:underline font-medium"
+              onClick={(e) => e.stopPropagation()}
             >
               Syarat & Ketentuan
             </a>
-          </label>
-        </div>
+          </span>
+        </label>
 
         <div className="flex gap-3">
           <button
@@ -557,6 +586,86 @@ export function BookingForm({
               }}
             />
 
+            {/* Referral Code */}
+            <div>
+              {!showReferralInput ? (
+                <button
+                  type="button"
+                  onClick={() => setShowReferralInput(true)}
+                  className="text-sm font-medium text-[#E8C4A0] hover:text-[#ddb78f] underline underline-offset-2 transition-colors"
+                >
+                  Punya kode referral?
+                </button>
+              ) : (
+                <div>
+                  <label className="mb-2 block text-[13px] font-semibold tracking-wide text-[#6B6B6B] uppercase">
+                    Kode Referral (opsional)
+                  </label>
+                  <input
+                    {...register('referralCode')}
+                    className="w-full rounded-2xl border border-black/5 bg-[#F9F9F9] px-5 py-4 text-[15px] font-medium text-[#122023] placeholder:text-black/30 placeholder:font-normal shadow-[inset_0_2px_4px_rgba(0,0,0,0.02)] hover:bg-white focus:bg-white focus:border-[#E8C4A0] focus:ring-2 focus:ring-[#E8C4A0]/20 focus:outline-none transition-all duration-300"
+                    placeholder="Masukkan kode referral"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Payment Type Selector */}
+            {isDPEnabled && finalPrice > 0 && (
+              <div>
+                <label className="mb-3 block text-[13px] font-semibold tracking-wide text-[#6B6B6B] uppercase">
+                  Metode Pembayaran
+                </label>
+                <div className="space-y-3">
+                  <label
+                    className={`flex items-center gap-4 p-4 rounded-2xl border cursor-pointer transition-all duration-200 ${
+                      paymentType === 'full'
+                        ? 'border-[#E8C4A0] bg-[#FFF9F0] shadow-sm'
+                        : 'border-black/5 bg-[#F9F9F9] hover:bg-white'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      value="full"
+                      {...register('paymentType')}
+                      className="w-5 h-5 text-[#E8C4A0] accent-[#E8C4A0]"
+                    />
+                    <div className="flex-1">
+                      <p className="text-[15px] font-medium text-[#122023]">Bayar Penuh</p>
+                      <p className="text-sm text-[#6B6B6B]">
+                        Rp{finalPrice.toLocaleString('id-ID')}
+                      </p>
+                    </div>
+                  </label>
+                  <label
+                    className={`flex items-center gap-4 p-4 rounded-2xl border cursor-pointer transition-all duration-200 ${
+                      paymentType === 'dp'
+                        ? 'border-[#E8C4A0] bg-[#FFF9F0] shadow-sm'
+                        : 'border-black/5 bg-[#F9F9F9] hover:bg-white'
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      value="dp"
+                      {...register('paymentType')}
+                      className="w-5 h-5 text-[#E8C4A0] accent-[#E8C4A0]"
+                    />
+                    <div className="flex-1">
+                      <p className="text-[15px] font-medium text-[#122023]">
+                        DP {dpPercentage}%
+                      </p>
+                      <p className="text-sm text-[#6B6B6B]">
+                        Rp{Math.round(finalPrice * (dpPercentage / 100)).toLocaleString('id-ID')}{' '}
+                        <span className="text-[#9B9B9B]">
+                          (sisa Rp{Math.round(finalPrice * ((100 - dpPercentage) / 100)).toLocaleString('id-ID')} dibayar saat check-in)
+                        </span>
+                      </p>
+                    </div>
+                  </label>
+                </div>
+              </div>
+            )}
+
             <div className="pt-2">
               <OrderSummary
                 pricePerNight={pricePerNight}
@@ -565,6 +674,8 @@ export function BookingForm({
                 discountAmount={discountAmount}
                 couponCode={couponDiscount?.code}
                 finalPrice={finalPrice}
+                paymentType={isDPEnabled ? paymentType : 'full'}
+                dpPercentage={dpPercentage}
               />
             </div>
           </div>

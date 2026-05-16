@@ -19,8 +19,14 @@ export const notifyOwner: CollectionAfterChangeHook = async ({ doc, operation, r
       `Check-out: ${doc.checkOut}\n` +
       `Tamu: ${doc.numGuests} orang\n` +
       `Total: Rp${doc.finalPrice?.toLocaleString('id-ID')}\n` +
+      (doc.paymentType === 'dp'
+        ? `Pembayaran: DP - Rp${doc.dpAmount?.toLocaleString('id-ID')} (sisa Rp${doc.remainingAmount?.toLocaleString('id-ID')})\n`
+        : `Pembayaran: Lunas\n`) +
       (doc.couponCode
         ? `Kupon: ${doc.couponCode} (-Rp${doc.discountAmount?.toLocaleString('id-ID')})\n`
+        : '') +
+      (doc.referralCode
+        ? `Referral: ${doc.referralCode}\n`
         : '') +
       `\nCek detail: /admin/collections/bookings/${doc.id}`,
   )

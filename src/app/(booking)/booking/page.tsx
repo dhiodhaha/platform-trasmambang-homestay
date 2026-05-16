@@ -63,6 +63,8 @@ export default async function BookingPage({ searchParams: searchParamsPromise }:
             initialCheckIn={searchParams.checkIn}
             initialCheckOut={searchParams.checkOut}
             bookingExpiryHours={settings.bookingExpiryHours || 24}
+            isDPEnabled={settings.isDPEnabled ?? false}
+            dpPercentage={settings.dpPercentage ?? 50}
           />
         ) : (
           <div className="rounded-3xl border border-black/5 bg-white p-8 md:p-12 text-center shadow-sm">

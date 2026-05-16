@@ -8,6 +8,7 @@ import { checkDateOverlap } from '../hooks/booking/checkDateOverlap'
 import { validateStatusTransition } from '../hooks/booking/validateStatusTransition'
 import { manageCouponUsage } from '../hooks/booking/manageCouponUsage'
 import { notifyOwner } from '../hooks/booking/notifyOwner'
+import { validateReferral } from '../hooks/booking/validateReferral'
 
 export const Bookings: CollectionConfig = {
   slug: 'bookings',
@@ -20,6 +21,8 @@ export const Bookings: CollectionConfig = {
       'checkOut',
       'bookingStatus',
       'paymentStatus',
+      'paymentType',
+      'referredBy',
     ],
     listSearchableFields: ['bookingCode', 'guestName', 'phone'],
     group: 'Booking System',
@@ -34,7 +37,7 @@ export const Bookings: CollectionConfig = {
     delete: authenticated,
   },
   hooks: {
-    beforeValidate: [generateBookingCode, calculatePricing],
+    beforeValidate: [generateBookingCode, calculatePricing, validateReferral],
     beforeChange: [preventSpam, checkDateOverlap, validateStatusTransition],
     afterChange: [manageCouponUsage, notifyOwner],
   },
@@ -91,6 +94,16 @@ export const Bookings: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     {
+      name: 'paymentType',
+      type: 'select',
+      defaultValue: 'full',
+      options: [
+        { label: 'Lunas (Bayar Penuh)', value: 'full' },
+        { label: 'DP (Uang Muka)', value: 'dp' },
+      ],
+      admin: { position: 'sidebar' },
+    },
+    {
       name: 'paymentStatus',
       type: 'select',
       defaultValue: 'unpaid',
@@ -113,6 +126,30 @@ export const Bookings: CollectionConfig = {
     { name: 'finalPrice', type: 'number', admin: { readOnly: true } },
     { name: 'transferCode', type: 'number', admin: { readOnly: true, description: 'Kode unik 3 digit untuk verifikasi transfer' } },
     { name: 'transferAmount', type: 'number', admin: { readOnly: true, description: 'Jumlah transfer = finalPrice + transferCode' } },
+    { name: 'dpAmount', type: 'number', admin: { readOnly: true, description: 'Jumlah DP yang harus dibayar' } },
+    { name: 'remainingAmount', type: 'number', admin: { readOnly: true, description: 'Sisa pembayaran setelah DP' } },
+    {
+      name: 'remainingPaymentStatus',
+      type: 'select',
+      defaultValue: 'unpaid',
+      options: [
+        { label: 'Belum Lunas', value: 'unpaid' },
+        { label: 'Lunas', value: 'confirmed' },
+      ],
+      admin: {
+        position: 'sidebar',
+        description: 'Status pelunasan sisa DP',
+        condition: (data) => data?.paymentType === 'dp',
+      },
+    },
+    // Referral
+    { name: 'referralCode', type: 'text', admin: { description: 'Kode referral yang digunakan' } },
+    {
+      name: 'referredBy',
+      type: 'relationship',
+      relationTo: 'users',
+      admin: { readOnly: true, description: 'Pengguna yang mereferensikan' },
+    },
     // Notes
     {
       name: 'notes',

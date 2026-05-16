@@ -20,6 +20,10 @@ type BookingData = {
   finalPrice: number
   transferCode?: number
   transferAmount?: number
+  paymentType?: string
+  dpAmount?: number
+  remainingAmount?: number
+  remainingPaymentStatus?: string
   createdAt: string
 }
 
@@ -607,6 +611,29 @@ export function BookingConfirmation({ booking, bank, whatsappNumber, expiryHours
                 </div>
               )}
 
+              {booking.paymentType === 'dp' && booking.dpAmount && (
+                <div className="flex justify-between text-[#2B6CB0]">
+                  <span>DP yang dibayarkan</span>
+                  <span style={{ fontFamily: 'var(--font-geist-mono)' }}>
+                    {formatRupiah(booking.dpAmount)}
+                  </span>
+                </div>
+              )}
+
+              {booking.paymentType === 'dp' && booking.remainingAmount && (
+                <div className="flex justify-between text-[#8C6D4A]">
+                  <span className="text-xs">
+                    Sisa pembayaran (saat check-in)
+                    {booking.remainingPaymentStatus === 'confirmed' && (
+                      <span className="ml-2 text-[#276749] font-bold">LUNAS</span>
+                    )}
+                  </span>
+                  <span className="text-xs" style={{ fontFamily: 'var(--font-geist-mono)' }}>
+                    {formatRupiah(booking.remainingAmount)}
+                  </span>
+                </div>
+              )}
+
               {booking.transferCode !== undefined && isPending && (
                 <div className="flex justify-between text-[#276749]">
                   <span className="text-xs">Keringanan Kode Unik</span>
@@ -623,7 +650,9 @@ export function BookingConfirmation({ booking, bank, whatsappNumber, expiryHours
             {/* Total */}
             <div className="flex justify-between items-center border-t border-dashed border-[#D4CFC4] pt-5 mt-2">
               <span className="text-[11px] font-bold tracking-[0.15em] uppercase text-[#122023]">
-                Total {isPending ? 'Tagihan' : 'Dibayar'}
+                {booking.paymentType === 'dp'
+                  ? isPending ? 'Total DP' : 'DP Dibayar'
+                  : isPending ? 'Total Tagihan' : 'Total Dibayar'}
               </span>
               <span
                 className="text-2xl font-medium tracking-tight text-[#122023]"

@@ -10,6 +10,8 @@ export const bookingFormSchema = z.object({
   checkOut: z.string().min(1, 'Pilih tanggal check-out'),
   numGuests: z.number().min(1, 'Minimal 1 tamu').max(12, 'Maksimal 12 tamu'),
   couponCode: z.string().optional(),
+  referralCode: z.string().optional(),
+  paymentType: z.enum(['full', 'dp']),
   notes: z.string().max(500).optional(),
 })
 

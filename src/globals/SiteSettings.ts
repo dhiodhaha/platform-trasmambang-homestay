@@ -90,6 +90,31 @@ export const SiteSettings: GlobalConfig = {
     },
     {
       type: 'collapsible',
+      label: 'Pembayaran DP',
+      fields: [
+        {
+          name: 'isDPEnabled',
+          type: 'checkbox',
+          defaultValue: false,
+          admin: {
+            description: 'Aktifkan opsi DP (uang muka) untuk tamu',
+          },
+        },
+        {
+          name: 'dpPercentage',
+          type: 'number',
+          defaultValue: 50,
+          min: 10,
+          max: 90,
+          admin: {
+            description: 'Persentase DP dari total harga (%)',
+            condition: (_, siblingData) => siblingData?.isDPEnabled,
+          },
+        },
+      ],
+    },
+    {
+      type: 'collapsible',
       label: 'Bank Transfer Details',
       fields: [
         {

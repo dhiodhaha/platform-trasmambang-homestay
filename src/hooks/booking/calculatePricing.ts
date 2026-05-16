@@ -38,18 +38,31 @@ export const calculatePricing: CollectionBeforeValidateHook = async ({ data, ope
     data.discountAmount = 0
   }
 
-  // Round finalPrice down to nearest 1000 before applying the deduction
-  // This ensures a clean base price.
   data.finalPrice = data.totalPrice - (data.discountAmount || 0)
+
+  // DP calculation
+  const isDPEnabled = settings.isDPEnabled ?? false
+  const dpPercentage = settings.dpPercentage ?? 50
+
+  let paymentBase = data.finalPrice
+  if (data.paymentType === 'dp' && isDPEnabled) {
+    data.dpAmount = Math.round(data.finalPrice * (dpPercentage / 100))
+    data.remainingAmount = data.finalPrice - data.dpAmount
+    data.remainingPaymentStatus = 'unpaid'
+    paymentBase = data.dpAmount
+  } else {
+    data.paymentType = 'full'
+    data.dpAmount = 0
+    data.remainingAmount = 0
+  }
 
   // Generate a random subtraction amount between 1 and 500
   const deduction = Math.floor(Math.random() * 500) + 1
 
   // Ensure we don't drop below 0
-  data.transferAmount = Math.max(0, data.finalPrice - deduction)
+  data.transferAmount = Math.max(0, paymentBase - deduction)
 
   // The transferCode is what the user actually needs to pay attention to
-  // at the end of the newly calculated transferAmount.
   // e.g. 5930790 -> code is 790
   data.transferCode = data.transferAmount % 1000
 

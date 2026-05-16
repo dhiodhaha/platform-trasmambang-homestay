@@ -12,7 +12,7 @@ export const Users: CollectionConfig = {
     update: authenticated,
   },
   admin: {
-    defaultColumns: ['name', 'email'],
+    defaultColumns: ['name', 'email', 'referralCode'],
     useAsTitle: 'name',
   },
   auth: true,
@@ -20,6 +20,15 @@ export const Users: CollectionConfig = {
     {
       name: 'name',
       type: 'text',
+    },
+    {
+      name: 'referralCode',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: {
+        description: 'Kode referral unik untuk user ini (contoh: DHAFIN2024)',
+      },
     },
   ],
   timestamps: true,
